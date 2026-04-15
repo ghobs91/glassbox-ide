@@ -1,0 +1,217 @@
+{
+	"name": "glassbox",
+	"displayName": "Glassbox",
+	"description": "Transparent AI-assisted development — spec-first, security-audited, human-reviewed",
+	"publisher": "glassbox",
+	"version": "0.10.0",
+	"license": "GPL-3.0",
+	"engines": {
+		"vscode": "^1.100.0"
+	},
+	"categories": [
+		"Other"
+	],
+	"main": "./dist/main.js",
+	"activationEvents": [
+		"onStartupFinished"
+	],
+	"contributes": {
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "glassbox-sidebar",
+					"title": "Glassbox",
+					"icon": "resources/glassbox.svg"
+				}
+			],
+			"panel": [
+				{
+					"id": "glassbox-panel",
+					"title": "Glassbox Console",
+					"icon": "resources/glassbox.svg"
+				}
+			]
+		},
+		"views": {
+			"glassbox-sidebar": [
+				{
+					"id": "glassbox.specExplorer",
+					"name": "Spec Explorer",
+					"type": "tree"
+				},
+				{
+					"id": "glassbox.securitySummary",
+					"name": "Security Summary",
+					"type": "tree"
+				},
+				{
+					"id": "glassbox.agentTasks",
+					"name": "Agent Tasks",
+					"type": "tree"
+				}
+			],
+			"glassbox-panel": [
+				{
+					"id": "glassbox.securityDashboard",
+					"name": "Security Dashboard",
+					"type": "webview"
+				},
+				{
+					"id": "glassbox.transparencyPanel",
+					"name": "Transparency",
+					"type": "webview"
+				},
+				{
+					"id": "glassbox.reviewDesk",
+					"name": "Review Desk",
+					"type": "webview"
+				},
+				{
+					"id": "glassbox.systemMap",
+					"name": "System Map",
+					"type": "webview"
+				},
+				{
+					"id": "glassbox.agentQueue",
+					"name": "Agent Queue",
+					"type": "webview"
+				}
+			]
+		},
+		"commands": [
+			{
+				"command": "glassbox.openSpec",
+				"title": "Glassbox: Open Spec"
+			},
+			{
+				"command": "glassbox.newSpec",
+				"title": "Glassbox: New Spec"
+			},
+			{
+				"command": "glassbox.runSecurityScan",
+				"title": "Glassbox: Run Security Scan"
+			},
+			{
+				"command": "glassbox.dispatchAgentTask",
+				"title": "Glassbox: Dispatch Agent Task"
+			},
+			{
+				"command": "glassbox.openReviewDesk",
+				"title": "Glassbox: Open Review Desk"
+			},
+			{
+				"command": "glassbox.showSystemMap",
+				"title": "Glassbox: Show System Map"
+			},
+			{
+				"command": "glassbox.showTransparencyPanel",
+				"title": "Glassbox: Show Transparency Panel"
+			}
+		],
+		"menus": {
+			"editor/context": [
+				{
+					"command": "glassbox.runSecurityScan",
+					"group": "glassbox@1"
+				}
+			]
+		},
+		"configuration": {
+			"title": "Glassbox",
+			"properties": {
+				"glassbox.telemetry.enabled": {
+					"type": "boolean",
+					"default": false,
+					"description": "Enable anonymous usage telemetry (disabled by default)"
+				},
+				"glassbox.security.autoScan": {
+					"type": "boolean",
+					"default": true,
+					"description": "Automatically scan files for security issues on save"
+				},
+				"glassbox.ai.providers": {
+					"type": "array",
+					"default": [],
+					"description": "Configured AI provider endpoints"
+				}
+			}
+		},
+		"viewsWelcome": [
+			{
+				"view": "glassbox.specExplorer",
+				"contents": "Welcome to Glassbox IDE.\n\nSpecs define what you're building — they're the source of truth for AI agents, code review, and architecture analysis.\n\n[Create a Spec](command:glassbox.newSpec)\n\n[Open a Spec](command:glassbox.openSpec)"
+			},
+			{
+				"view": "glassbox.securitySummary",
+				"contents": "No security findings yet.\n\nRun a scan to check your codebase for vulnerabilities, misconfigurations, and dependency risks.\n\n[Run Security Scan](command:glassbox.runSecurityScan)"
+			},
+			{
+				"view": "glassbox.agentTasks",
+				"contents": "No agent tasks in the queue.\n\nDispatch tasks to AI agents — they work from specs, with mandatory human review before merge.\n\n[Dispatch Agent Task](command:glassbox.dispatchAgentTask)"
+			}
+		],
+		"walkthroughs": [
+			{
+				"id": "glassbox.welcome",
+				"title": "Get Started with Glassbox",
+				"description": "Transparent AI-assisted development — spec-first, security-audited, human-reviewed",
+				"steps": [
+					{
+						"id": "glassbox.welcome.spec",
+						"title": "Write a Spec",
+						"description": "Specs define what to build. AI agents, code review, and architecture analysis all work from specs.\n\n[Create a Spec](command:glassbox.newSpec)",
+						"media": {
+							"altText": "Spec editor",
+							"markdown": ""
+						}
+					},
+					{
+						"id": "glassbox.welcome.security",
+						"title": "Run a Security Scan",
+						"description": "The Security Console shows your codebase's security posture — always visible, never hidden.\n\n[Run Security Scan](command:glassbox.runSecurityScan)",
+						"media": {
+							"altText": "Security console",
+							"markdown": ""
+						}
+					},
+					{
+						"id": "glassbox.welcome.agent",
+						"title": "Dispatch an Agent Task",
+						"description": "AI agents work from specs. Every action is logged, every change is reviewable.\n\n[Dispatch Task](command:glassbox.dispatchAgentTask)",
+						"media": {
+							"altText": "Agent queue",
+							"markdown": ""
+						}
+					},
+					{
+						"id": "glassbox.welcome.map",
+						"title": "View the System Map",
+						"description": "See your architecture as a live graph — modules, dependencies, trust boundaries.\n\n[Show System Map](command:glassbox.showSystemMap)",
+						"media": {
+							"altText": "System map",
+							"markdown": ""
+						}
+					},
+					{
+						"id": "glassbox.welcome.review",
+						"title": "Open the Review Desk",
+						"description": "Semantic diff review tied to spec, architecture, and security — with mandatory sign-off.\n\n[Open Review Desk](command:glassbox.openReviewDesk)",
+						"media": {
+							"altText": "Review desk",
+							"markdown": ""
+						}
+					}
+				]
+			}
+		]
+	},
+	"scripts": {
+		"test": "node --experimental-transform-types --test 'src/glassbox/**/__tests__/*.test.ts'",
+		"typecheck:glassbox": "tsc --noEmit -p tsconfig.test.json",
+		"check": "npm run typecheck:glassbox && npm run test"
+	},
+	"devDependencies": {
+		"@types/node": "^25.6.0",
+		"typescript": "^6.0.2"
+	}
+}

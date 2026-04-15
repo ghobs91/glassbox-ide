@@ -1,0 +1,20 @@
+{
+	"extends": "../../extensions/tsconfig.base.json",
+	"compilerOptions": {
+		"rootDir": "./src",
+		"outDir": "./out",
+		"target": "ES2024",
+		"module": "Node16",
+		"moduleResolution": "Node16",
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"skipLibCheck": true,
+		"allowImportingTsExtensions": false,
+		"rewriteRelativeImportExtensions": true,
+		"typeRoots": ["./node_modules/@types"]
+	},
+	"include": [
+		"src/**/*",
+		"../../src/vscode-dts/vscode.d.ts"
+	]
+}

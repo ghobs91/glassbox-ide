@@ -1,0 +1,18 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Outer box: the "glass box" -->
+  <rect x="2" y="2" width="20" height="20" rx="2" stroke="#C5C5C5" stroke-width="1.5" fill="none"/>
+  <!-- Inner grid lines: transparency / sections -->
+  <line x1="2" y1="9" x2="22" y2="9" stroke="#C5C5C5" stroke-width="1"/>
+  <line x1="9" y1="9" x2="9" y2="22" stroke="#C5C5C5" stroke-width="1"/>
+  <!-- Shield in the top-left quadrant: security -->
+  <path d="M5.5 4 L5.5 7 Q5.5 8.5 5.5 8.5 Q5.5 8.5 5.5 8.5" stroke="#C5C5C5" stroke-width="0"/>
+  <!-- Eye/lens icon: transparency -->
+  <circle cx="16" cy="15.5" r="3" stroke="#C5C5C5" stroke-width="1.2" fill="none"/>
+  <circle cx="16" cy="15.5" r="1" fill="#C5C5C5"/>
+  <!-- Spec lines in bottom-left -->
+  <line x1="3.5" y1="12" x2="7.5" y2="12" stroke="#C5C5C5" stroke-width="1"/>
+  <line x1="3.5" y1="14.5" x2="7.5" y2="14.5" stroke="#C5C5C5" stroke-width="1"/>
+  <line x1="3.5" y1="17" x2="6.5" y2="17" stroke="#C5C5C5" stroke-width="1"/>
+  <!-- Shield in top area -->
+  <path d="M12 3.5 L15.5 5 L15.5 7 Q15.5 8.5 12 9 Q8.5 8.5 8.5 7 L8.5 5 Z" stroke="#C5C5C5" stroke-width="1" fill="none"/>
+</svg>
