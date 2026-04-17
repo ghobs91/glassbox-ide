@@ -5,6 +5,13 @@
 
 /* Container */
 
+/* Editor rounded corners - gives the editor a sunken, inset appearance
+ * relative to the surrounding sidebar, panel, and activity bar. */
+.monaco-workbench .part.editor {
+	border-radius: var(--vscode-cornerRadius-large);
+	overflow: hidden;
+}
+
 /* Editor depth shadows - the ::after pseudo-element draws inset shadows on each edge,
  * creating the illusion that sidebar, panel, and auxiliarybar float above it. */
 .monaco-workbench.vs .part.editor {
@@ -17,6 +24,7 @@
 	inset: 0;
 	pointer-events: none;
 	z-index: 10;
+	border-radius: inherit;
 	box-shadow:
 		inset var(--vscode-shadow-depth-x),
 		inset calc(-1 * 5px) 0 10px -4px rgba(0, 0, 0, 0.04),

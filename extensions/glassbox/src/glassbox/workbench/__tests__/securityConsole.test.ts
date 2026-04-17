@@ -378,7 +378,7 @@ describe('getSecurityDashboardWebviewHtml', () => {
 
 	it('has escapeHtml function', () => {
 		const html = getSecurityDashboardWebviewHtml('testN');
-		assert.ok(html.includes('escapeHtml'));
+		assert.ok(html.includes('escHtml'));
 	});
 
 	it('contains no inline event handlers', () => {

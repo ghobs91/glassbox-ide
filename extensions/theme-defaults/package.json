@@ -26,6 +26,12 @@
         "path": "./themes/2026-dark.json"
       },
       {
+        "id": "Dark Layered",
+        "label": "%darkLayeredThemeLabel%",
+        "uiTheme": "vs-dark",
+        "path": "./themes/dark_layered.json"
+      },
+      {
         "id": "Dark+",
         "label": "%darkPlusColorThemeLabel%",
         "uiTheme": "vs-dark",

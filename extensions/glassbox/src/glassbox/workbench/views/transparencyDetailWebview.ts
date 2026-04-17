@@ -63,11 +63,13 @@ export function getTransparencyDetailWebviewHtml(nonce: string): string {
     .meta-value { font-size: 12px; }
     .empty { opacity: 0.5; font-style: italic; }
     .action-bar { display: flex; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+    /* Avoids inline style CSP violation */
+    #detail { display: none; }
   </style>
 </head>
 <body>
   <div class="loading" id="loading">Loading explanation…</div>
-  <div id="detail" style="display:none">
+  <div id="detail">
     <div class="toolbar">
       <span class="badge" id="kind-badge"></span>
       <h2 id="explanation-summary"></h2>
@@ -199,9 +201,9 @@ export function getTransparencyDetailWebviewHtml(nonce: string): string {
     }
 
     function renderExplanation(exp) {
-      currentExplanation = exp;
+      currentExplanation = exp;block
       document.getElementById('loading').style.display = 'none';
-      document.getElementById('detail').style.display = '';
+      document.getElementById('detail').style.display = 'block';
 
       var kindBadge = document.getElementById('kind-badge');
       kindBadge.textContent = exp.kind;

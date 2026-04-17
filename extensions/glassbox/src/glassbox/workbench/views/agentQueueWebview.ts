@@ -192,6 +192,10 @@ export function getAgentQueueWebviewHtml(nonce: string): string {
     .empty-state {
       text-align: center; padding: 32px; opacity: 0.5;
     }
+    /* Avoids inline style CSP violation */
+    #task-spec { max-width: 140px; }
+    /* Avoids inline style CSP violation */
+    #task-spec { max-width: 140px; }
   </style>
 </head>
 <body>
@@ -219,7 +223,7 @@ export function getAgentQueueWebviewHtml(nonce: string): string {
           <option value="high">High</option>
           <option value="low">Low</option>
         </select>
-        <input id="task-spec" type="text" placeholder="Spec ID (optional)" style="max-width: 140px" />
+        <input id="task-spec" type="text" placeholder="Spec ID (optional)" />
         <button id="dispatch-btn">Dispatch</button>
       </div>
     </div>

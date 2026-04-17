@@ -18,6 +18,8 @@ import { RemediationStatus } from '../../domain/models.ts';
 
 export class SecurityDashboardController extends WebviewController {
 	private readonly viewModel: SecuritySummaryViewModel;
+	private openFindingHandler?: (findingId: string) => void;
+	private autoFixHandler?: (findingId: string) => Promise<{ filesChanged: string[] }>;
 
 	constructor(
 		private readonly securityService: SecurityService,
@@ -25,6 +27,16 @@ export class SecurityDashboardController extends WebviewController {
 	) {
 		super();
 		this.viewModel = new SecuritySummaryViewModel(store);
+	}
+
+	/** Register a callback to open affected files for a finding in the editor. */
+	setOpenFindingHandler(handler: (findingId: string) => void): void {
+		this.openFindingHandler = handler;
+	}
+
+	/** Register a callback that generates and applies a fix for a finding. */
+	setAutoFixHandler(handler: (findingId: string) => Promise<{ filesChanged: string[] }>): void {
+		this.autoFixHandler = handler;
 	}
 
 	protected getHtml(nonce: string): string {
@@ -63,11 +75,14 @@ export class SecurityDashboardController extends WebviewController {
 			case 'resolveFinding':
 				this.securityService.updateFindingStatus(message.findingId, RemediationStatus.Resolved);
 				break;
+			case 'autoFixFinding':
+				void this.handleAutoFix(message.findingId);
+				break;
 			case 'setBaseline':
 				this.securityService.setBaseline(this.store.securityFindings.get());
 				break;
 			case 'openFinding':
-				// Delegate to editor pane opening — emitted as event for workbench
+				this.openFindingHandler?.(message.findingId);
 				break;
 			default:
 				break;
@@ -90,6 +105,22 @@ export class SecurityDashboardController extends WebviewController {
 			type: 'scanComplete',
 			findingCount: findings.length,
 		} satisfies ToDashboardMessage);
+	}
+
+	private async handleAutoFix(findingId: string): Promise<void> {
+		void this.postMessage({ type: 'fixStarted', findingId } satisfies ToDashboardMessage);
+		if (!this.autoFixHandler) {
+			void this.postMessage({ type: 'fixFailed', findingId, reason: 'No auto-fix handler configured.' } satisfies ToDashboardMessage);
+			return;
+		}
+		try {
+			const result = await this.autoFixHandler(findingId);
+			this.securityService.updateFindingStatus(findingId, RemediationStatus.Resolved);
+			void this.postMessage({ type: 'fixApplied', findingId, filesChanged: result.filesChanged } satisfies ToDashboardMessage);
+		} catch (err) {
+			const reason = err instanceof Error ? err.message : 'Unknown error during auto-fix.';
+			void this.postMessage({ type: 'fixFailed', findingId, reason } satisfies ToDashboardMessage);
+		}
 	}
 
 	private handleFilter(message: FromDashboardMessage & { type: 'applyFilter' }): void {

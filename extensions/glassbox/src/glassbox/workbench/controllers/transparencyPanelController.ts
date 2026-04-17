@@ -10,9 +10,18 @@ import type { TransparencyService } from '../../services/transparencyService.ts'
 import type { GlassboxStore } from '../../state/store.ts';
 import { TransparencyLogViewModel } from '../viewModels/transparencyLogViewModel.ts';
 import { getTransparencyPanelWebviewHtml } from '../views/transparencyPanelWebview.ts';
+import { getAgentQueueWebviewHtml } from '../views/agentQueueWebview.ts';
+import { createTabbedWebviewHtml } from '../views/tabbedWebviewFactory.ts';
 import { isFromPanelMessage, type FromPanelMessage, type ToPanelMessage } from '../views/transparencyPanelMessages.ts';
 import { WebviewController } from './webviewController.ts';
 
+/**
+ * Combined Transparency + Agent Queue controller ("Agent Console").
+ *
+ * Serves a tabbed webview with "Transparency" and "Queue" tabs.
+ * Transparency messages from the first tab are handled by this controller;
+ * the Agent Queue tab is self-contained.
+ */
 export class TransparencyPanelController extends WebviewController {
 	private readonly viewModel: TransparencyLogViewModel;
 
@@ -25,7 +34,10 @@ export class TransparencyPanelController extends WebviewController {
 	}
 
 	protected getHtml(nonce: string): string {
-		return getTransparencyPanelWebviewHtml(nonce);
+		return createTabbedWebviewHtml(nonce,
+			{ label: 'Transparency', prefix: 'tp-', getHtml: getTransparencyPanelWebviewHtml },
+			{ label: 'Queue', prefix: 'aq-', getHtml: getAgentQueueWebviewHtml },
+		);
 	}
 
 	protected onReady(): void {

@@ -216,6 +216,12 @@ export function getReviewDeskWebviewHtml(nonce: string): string {
     }
     #empty-state .icon { font-size: 48px; }
     #empty-state .message { font-size: 14px; }
+    /* Avoids inline style CSP violations in dynamically inserted content */
+    .diff-notice { padding: 16px; opacity: 0.6; }
+    .checklist-empty { opacity: 0.5; font-size: 12px; }
+    /* Avoids inline style CSP violations in dynamically inserted content */
+    .diff-notice { padding: 16px; opacity: 0.6; }
+    .checklist-empty { opacity: 0.5; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -356,10 +362,10 @@ export function getReviewDeskWebviewHtml(nonce: string): string {
       }
 
       // ── Render diff ────────────────────────────────────────
-      function renderDiff(diff) {
+      function renderDiff(diff) {class="diff-notice
         if (!diffArea) return;
         if (diff.isBinary) {
-          diffArea.innerHTML = '<div style="padding:16px;opacity:0.6;">Binary file — cannot display diff</div>';
+          diffArea.innerHTML = '<div class="diff-notice">Binary file — cannot display diff</div>';
           return;
         }
         const frag = document.createDocumentFragment();
@@ -417,10 +423,10 @@ export function getReviewDeskWebviewHtml(nonce: string): string {
       }
 
       // ── Render checklist ───────────────────────────────────
-      function renderChecklist() {
+      function renderChecklist() {class="checklist-empty
         if (!checklistItems) return;
         if (currentChecklist.length === 0) {
-          checklistItems.innerHTML = '<div style="opacity:0.5;font-size:12px;">No checklist items</div>';
+          checklistItems.innerHTML = '<div class="checklist-empty">No checklist items</div>';
           return;
         }
         const frag = document.createDocumentFragment();
@@ -575,10 +581,10 @@ export function getReviewDeskWebviewHtml(nonce: string): string {
             currentSignoff = msg.signoff;
             renderSignoff();
             break;
-
+class="diff-notice
           case 'loading':
             toggleEmpty(false);
-            if (diffArea) diffArea.innerHTML = '<div style="padding:16px;opacity:0.6;">Loading diff…</div>';
+            if (diffArea) diffArea.innerHTML = '<div class="diff-notice">Loading diff…</div>';
             break;
 
           case 'cleared':

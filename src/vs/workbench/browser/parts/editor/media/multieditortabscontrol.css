@@ -105,6 +105,7 @@
 	box-sizing: border-box;
 	padding-left: 10px;
 	outline-offset: -2px;
+	border-radius: var(--vscode-cornerRadius-small) var(--vscode-cornerRadius-small) 0 0;
 }
 
 /* Tab Background Color in/active group/tab */

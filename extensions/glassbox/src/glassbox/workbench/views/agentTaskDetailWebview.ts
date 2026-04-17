@@ -200,6 +200,8 @@ export function getAgentTaskDetailWebviewHtml(nonce: string): string {
       background: var(--section-bg);
       flex-shrink: 0;
     }
+    /* Avoids inline style CSP violations */
+    .verified-meta { font-size: 10px; opacity: 0.5; margin-left: 8px; }
   </style>
 </head>
 <body>
@@ -457,7 +459,7 @@ export function getAgentTaskDetailWebviewHtml(nonce: string): string {
 
           if (v.verifiedAt) {
             const meta = document.createElement('span');
-            meta.style.cssText = 'font-size:10px; opacity:0.5; margin-left:8px';
+            meta.className = 'verified-meta';
             meta.textContent = v.verifiedBy + ' · ' + formatTime(v.verifiedAt);
             el.appendChild(meta);
           }

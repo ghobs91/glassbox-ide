@@ -30,6 +30,9 @@ export interface FindingTreeItem {
 	readonly status: string;
 	readonly fileCount: number;
 	readonly isBlocking: boolean;
+	readonly suggestedFix?: string;
+	readonly cwe?: string;
+	readonly affectedFiles: readonly string[];
 }
 
 type ChangeListener = () => void;
@@ -113,6 +116,9 @@ export class SecuritySummaryViewModel {
 			description: f.description,
 			status: f.remediationStatus,
 			fileCount: f.affectedFiles.length,
+			suggestedFix: f.suggestedFix,
+			cwe: f.cwe,
+			affectedFiles: f.affectedFiles,
 			isBlocking:
 				(f.severity === Severity.Critical || f.severity === Severity.High) &&
 				f.remediationStatus !== RemediationStatus.Resolved &&

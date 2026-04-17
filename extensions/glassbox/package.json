@@ -24,7 +24,7 @@
 					"icon": "resources/glassbox.svg"
 				}
 			],
-			"panel": [
+			"secondarySidebar": [
 				{
 					"id": "glassbox-panel",
 					"title": "Glassbox Console",
@@ -40,14 +40,9 @@
 					"type": "tree"
 				},
 				{
-					"id": "glassbox.securitySummary",
-					"name": "Security Summary",
-					"type": "tree"
-				},
-				{
-					"id": "glassbox.agentTasks",
-					"name": "Agent Tasks",
-					"type": "tree"
+					"id": "glassbox.reviewDesk",
+					"name": "Review Desk",
+					"type": "webview"
 				}
 			],
 			"glassbox-panel": [
@@ -57,23 +52,8 @@
 					"type": "webview"
 				},
 				{
-					"id": "glassbox.transparencyPanel",
-					"name": "Transparency",
-					"type": "webview"
-				},
-				{
-					"id": "glassbox.reviewDesk",
-					"name": "Review Desk",
-					"type": "webview"
-				},
-				{
-					"id": "glassbox.systemMap",
-					"name": "System Map",
-					"type": "webview"
-				},
-				{
-					"id": "glassbox.agentQueue",
-					"name": "Agent Queue",
+					"id": "glassbox.agentConsole",
+					"name": "Agent Console",
 					"type": "webview"
 				}
 			]
@@ -140,14 +120,6 @@
 			{
 				"view": "glassbox.specExplorer",
 				"contents": "Welcome to Glassbox IDE.\n\nSpecs define what you're building — they're the source of truth for AI agents, code review, and architecture analysis.\n\n[Create a Spec](command:glassbox.newSpec)\n\n[Open a Spec](command:glassbox.openSpec)"
-			},
-			{
-				"view": "glassbox.securitySummary",
-				"contents": "No security findings yet.\n\nRun a scan to check your codebase for vulnerabilities, misconfigurations, and dependency risks.\n\n[Run Security Scan](command:glassbox.runSecurityScan)"
-			},
-			{
-				"view": "glassbox.agentTasks",
-				"contents": "No agent tasks in the queue.\n\nDispatch tasks to AI agents — they work from specs, with mandatory human review before merge.\n\n[Dispatch Agent Task](command:glassbox.dispatchAgentTask)"
 			}
 		],
 		"walkthroughs": [
@@ -206,6 +178,8 @@
 		]
 	},
 	"scripts": {
+		"compile": "node esbuild.mts --sourcemaps",
+		"watch": "node esbuild.mts --watch --sourcemaps",
 		"test": "node --experimental-transform-types --test 'src/glassbox/**/__tests__/*.test.ts'",
 		"typecheck:glassbox": "tsc --noEmit -p tsconfig.test.json",
 		"check": "npm run typecheck:glassbox && npm run test"

@@ -47,9 +47,22 @@ export class MockSecurityScanProvider implements ISecurityScanProvider {
 	readonly providerId = 'mock-security-scan';
 
 	private latencyMs: number;
+	private workspaceFiles: FilePath[];
 
-	constructor(options?: { latencyMs?: number }) {
+	constructor(options?: { latencyMs?: number; workspaceFiles?: FilePath[] }) {
 		this.latencyMs = options?.latencyMs ?? 150;
+		this.workspaceFiles = options?.workspaceFiles ?? ['src/example.ts'];
+	}
+
+	/** Update the workspace file list (call after file discovery). */
+	setWorkspaceFiles(files: FilePath[]): void {
+		if (files.length > 0) {
+			this.workspaceFiles = files;
+		}
+	}
+
+	private pick(index: number): FilePath {
+		return this.workspaceFiles[index % this.workspaceFiles.length]!;
 	}
 
 	async scan(_filePaths?: FilePath[]): Promise<SecurityFinding[]> {
@@ -62,6 +75,8 @@ export class MockSecurityScanProvider implements ISecurityScanProvider {
 				suggestedFix: 'Use parameterized queries instead of string concatenation.',
 				cwe: 'CWE-89',
 				owaspCategory: 'A03:2021',
+				affectedFiles: [this.pick(0)],
+				affectedFunctions: [`${this.pick(0)}::queryDatabase`],
 			}),
 			mockFinding({
 				severity: Severity.Critical,
@@ -70,6 +85,8 @@ export class MockSecurityScanProvider implements ISecurityScanProvider {
 				suggestedFix: 'Move secret to environment variable or secret manager.',
 				cwe: 'CWE-798',
 				owaspCategory: 'A07:2021',
+				affectedFiles: [this.pick(1)],
+				affectedFunctions: [`${this.pick(1)}::getApiKey`],
 			}),
 			mockFinding({
 				severity: Severity.Medium,
@@ -78,6 +95,8 @@ export class MockSecurityScanProvider implements ISecurityScanProvider {
 				suggestedFix: 'Apply context-appropriate output encoding.',
 				cwe: 'CWE-79',
 				owaspCategory: 'A03:2021',
+				affectedFiles: [this.pick(2)],
+				affectedFunctions: [`${this.pick(2)}::renderTemplate`],
 			}),
 			mockFinding({
 				severity: Severity.Low,
@@ -86,6 +105,8 @@ export class MockSecurityScanProvider implements ISecurityScanProvider {
 				suggestedFix: 'Set debug mode to false for production builds.',
 				cwe: 'CWE-489',
 				owaspCategory: 'A05:2021',
+				affectedFiles: [this.pick(3)],
+				affectedFunctions: [`${this.pick(3)}::loadConfig`],
 			}),
 		];
 	}

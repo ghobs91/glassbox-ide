@@ -9,9 +9,18 @@ import type { SystemMapService } from '../../services/systemMapService.ts';
 import type { GlassboxStore } from '../../state/store.ts';
 import { SystemMapViewModel } from '../viewModels/systemMapViewModel.ts';
 import { getSystemMapWebviewHtml } from '../views/systemMapWebview.ts';
+import { getReviewDeskWebviewHtml } from '../views/reviewDeskWebview.ts';
+import { createTabbedWebviewHtml } from '../views/tabbedWebviewFactory.ts';
 import { isFromMapMessage, type FromMapMessage, type ToMapMessage } from '../views/systemMapMessages.ts';
 import { WebviewController } from './webviewController.ts';
 
+/**
+ * Combined Review Desk + System Map controller.
+ *
+ * Serves a tabbed webview with "Review" and "Map" tabs. System Map messages
+ * from the Map tab are handled by this controller; the Review Desk tab is
+ * self-contained (no host-side message handling needed).
+ */
 export class SystemMapController extends WebviewController {
 	private readonly viewModel: SystemMapViewModel;
 
@@ -24,7 +33,10 @@ export class SystemMapController extends WebviewController {
 	}
 
 	protected getHtml(nonce: string): string {
-		return getSystemMapWebviewHtml(nonce);
+		return createTabbedWebviewHtml(nonce,
+			{ label: 'Review', prefix: 'rd-', getHtml: getReviewDeskWebviewHtml },
+			{ label: 'Map', prefix: 'sm-', getHtml: getSystemMapWebviewHtml },
+		);
 	}
 
 	protected onReady(): void {

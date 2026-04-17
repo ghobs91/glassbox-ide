@@ -7,42 +7,45 @@
 
 import * as vscode from 'vscode';
 
-// HTML generators from the Glassbox core (pure functions, no VS Code deps)
-import { getSecurityDashboardWebviewHtml } from './glassbox/workbench/views/securityDashboardWebview.ts';
-import { getTransparencyPanelWebviewHtml } from './glassbox/workbench/views/transparencyPanelWebview.ts';
-import { getSystemMapWebviewHtml } from './glassbox/workbench/views/systemMapWebview.ts';
-import { getReviewDeskWebviewHtml } from './glassbox/workbench/views/reviewDeskWebview.ts';
-import { getAgentQueueWebviewHtml } from './glassbox/workbench/views/agentQueueWebview.ts';
+// (Review Desk and Agent Queue HTML are now served via the combined controllers)
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
+// Controllers (wire webview messages ↔ services)
+import { SecurityDashboardController } from './glassbox/workbench/controllers/securityDashboardController.ts';
+import { TransparencyPanelController } from './glassbox/workbench/controllers/transparencyPanelController.ts';
+import { SystemMapController } from './glassbox/workbench/controllers/systemMapController.ts';
 
-function generateNonce(): string {
-	const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-	let result = '';
-	const bytes = new Uint8Array(32);
-	crypto.getRandomValues(bytes);
-	for (const b of bytes) { result += chars[b % chars.length]; }
-	return result;
-}
+// Services & state
+import { createGlassboxStore } from './glassbox/state/store.ts';
+import { ProviderRegistry } from './glassbox/services/providerRegistry.ts';
+import { SecurityService } from './glassbox/services/securityService.ts';
+import { SystemMapService } from './glassbox/services/systemMapService.ts';
+import { TransparencyService } from './glassbox/services/transparencyService.ts';
+import { LLMRouter } from './glassbox/services/llmRouter.ts';
+
+// Real providers
+import { CopilotSecurityScanProvider } from './glassbox/adapters/copilotSecurityScanProvider.ts';
+import { CopilotLLMProvider } from './glassbox/adapters/copilotLLMProvider.ts';
+import { CopilotCodeAnalysisProvider } from './glassbox/adapters/copilotCodeAnalysisProvider.ts';
+import { RealGitProvider } from './glassbox/adapters/realGitProvider.ts';
+import { copilotChat } from './glassbox/adapters/copilotHelper.ts';
 
 // ---------------------------------------------------------------------------
 // Webview Provider Factory
 // ---------------------------------------------------------------------------
 
-function createWebviewProvider(
-	htmlFn: (nonce: string) => string,
-): vscode.WebviewViewProvider {
+/**
+ * Wraps a WebviewController (which uses internal vscodeTypes) as a real
+ * vscode.WebviewViewProvider, ensuring enableScripts is set.
+ */
+function wrapController(controller: { resolveWebviewView(v: unknown, c: unknown, t: unknown): void; dispose(): void }): vscode.WebviewViewProvider {
 	return {
 		resolveWebviewView(
 			webviewView: vscode.WebviewView,
-			_context: vscode.WebviewViewResolveContext,
-			_token: vscode.CancellationToken,
+			context: vscode.WebviewViewResolveContext,
+			token: vscode.CancellationToken,
 		): void {
 			webviewView.webview.options = { enableScripts: true };
-			const nonce = generateNonce();
-			webviewView.webview.html = htmlFn(nonce);
+			controller.resolveWebviewView(webviewView, context, token);
 		},
 	};
 }
@@ -89,6 +92,138 @@ class GlassboxTreeProvider implements vscode.TreeDataProvider<GlassboxTreeItem> 
 
 export function activate(context: vscode.ExtensionContext): void {
 
+	// --- Bootstrap Services ---
+
+	const store = createGlassboxStore();
+	const registry = new ProviderRegistry();
+
+	// Register real providers
+	registry.registerLLMProvider(new CopilotLLMProvider());
+	registry.registerSecurityScanProvider(new CopilotSecurityScanProvider());
+	registry.registerCodeAnalysisProvider(new CopilotCodeAnalysisProvider());
+	registry.registerGitProvider(new RealGitProvider());
+
+	const llmRouter = new LLMRouter(registry);
+
+	const securityService = new SecurityService(registry.getSecurityScanProvider(), store);
+	const systemMapService = new SystemMapService(registry.getCodeAnalysisProvider(), store);
+	const transparencyService = new TransparencyService(llmRouter, registry.getGitProvider(), store);
+
+	// --- Controllers (webview ↔ service wiring) ---
+
+	const securityController = new SecurityDashboardController(securityService, store);
+	const transparencyController = new TransparencyPanelController(transparencyService, store);
+	const systemMapController = new SystemMapController(systemMapService, store);
+
+	// Wire opening affected files when a finding is selected
+	securityController.setOpenFindingHandler((findingId: string) => {
+		const finding = store.securityFindings.get().find(f => f.id === findingId);
+		if (!finding || finding.affectedFiles.length === 0) { return; }
+		const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
+		for (const file of finding.affectedFiles) {
+			const filePath = file.startsWith('/') ? file : `${workspaceRoot}/${file}`;
+			const uri = vscode.Uri.file(filePath);
+			void vscode.window.showTextDocument(uri, { preview: false, preserveFocus: false });
+		}
+	});
+
+	// Wire auto-fix: read affected files → ask Copilot to fix → apply workspace edit
+	securityController.setAutoFixHandler(async (findingId: string): Promise<{ filesChanged: string[] }> => {
+		const finding = store.securityFindings.get().find(f => f.id === findingId);
+		if (!finding) { throw new Error('Finding not found.'); }
+		if (finding.affectedFiles.length === 0) { throw new Error('No affected files to fix.'); }
+		return runAutoFix(finding);
+	});
+
+	async function runAutoFix(
+		finding: { description: string; category: string; cwe?: string; suggestedFix?: string; affectedFiles: string[] },
+	): Promise<{ filesChanged: string[] }> {
+		const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
+		const filesChanged: string[] = [];
+		const edit = new vscode.WorkspaceEdit();
+
+		// Read all affected file contents up front
+		const fileEntries: { file: string; uri: vscode.Uri; content: string }[] = [];
+		for (const file of finding.affectedFiles) {
+			const filePath = file.startsWith('/') ? file : `${workspaceRoot}/${file}`;
+			const uri = vscode.Uri.file(filePath);
+			try {
+				const bytes = await vscode.workspace.fs.readFile(uri);
+				fileEntries.push({ file, uri, content: new TextDecoder().decode(bytes) });
+			} catch {
+				// skip unreadable files
+			}
+		}
+
+		if (fileEntries.length === 0) {
+			throw new Error('Could not read any affected files.');
+		}
+
+		// Build a single prompt covering all affected files
+		let prompt =
+			'You are a security engineer. Fix the following vulnerability in ALL the files below.\n' +
+			'\n' +
+			`Vulnerability: ${finding.description}\n` +
+			`Category: ${finding.category}\n` +
+			(finding.cwe ? `CWE: ${finding.cwe}\n` : '') +
+			(finding.suggestedFix ? `Suggested approach: ${finding.suggestedFix}\n` : '') +
+			'\n' +
+			'Return the fixed content for each file, separated by a marker line:\n' +
+			'===FILE: <filepath>===\n' +
+			'followed by the complete fixed file content.\n' +
+			'No markdown fences, no explanation. Only the markers and file contents.\n\n';
+
+		for (const entry of fileEntries) {
+			prompt += `--- ${entry.file} ---\n${entry.content}\n\n`;
+		}
+
+		const responseText = await copilotChat(prompt);
+
+		// Parse the response: split by ===FILE: <path>=== markers
+		const fileSections = responseText.split(/^===FILE:\s*/m).filter(s => s.trim());
+		for (const section of fileSections) {
+			const newlineIdx = section.indexOf('\n');
+			if (newlineIdx === -1) { continue; }
+
+			const header = section.slice(0, newlineIdx).replace(/===\s*$/, '').trim();
+			let fixedContent = section.slice(newlineIdx + 1);
+
+			// Strip markdown fences if present
+			fixedContent = fixedContent.replace(/^```[\w]*\n?/, '').replace(/\n?```\s*$/, '').trimEnd();
+
+			if (!fixedContent.trim()) { continue; }
+
+			// Match header to a known file entry
+			const entry = fileEntries.find(e => header.includes(e.file));
+			if (!entry) { continue; }
+
+			const doc = await vscode.workspace.openTextDocument(entry.uri);
+			const fullRange = new vscode.Range(
+				doc.positionAt(0),
+				doc.positionAt(doc.getText().length),
+			);
+			edit.replace(entry.uri, fullRange, fixedContent);
+			filesChanged.push(entry.file);
+		}
+
+		if (filesChanged.length === 0) {
+			throw new Error('Could not generate fix for any affected file.');
+		}
+
+		const applied = await vscode.workspace.applyEdit(edit);
+		if (!applied) { throw new Error('Failed to apply workspace edit.'); }
+
+		for (const file of filesChanged) {
+			const filePath = file.startsWith('/') ? file : `${workspaceRoot}/${file}`;
+			const uri = vscode.Uri.file(filePath);
+			void vscode.window.showTextDocument(uri, { preview: false, preserveFocus: false });
+		}
+
+		return { filesChanged };
+	}
+
+	context.subscriptions.push({ dispose: () => { securityController.dispose(); transparencyController.dispose(); systemMapController.dispose(); store.dispose(); } });
+
 	// --- Sidebar Tree Views ---
 
 	const specTree = new GlassboxTreeProvider([
@@ -104,60 +239,24 @@ export function activate(context: vscode.ExtensionContext): void {
 		},
 	]);
 
-	const securityTree = new GlassboxTreeProvider([
-		{
-			label: 'Security Posture',
-			description: 'no scan yet',
-			icon: 'shield',
-			children: [
-				{ label: 'Run a scan to see findings', description: 'Cmd+Shift+P → Security Scan', icon: 'search' },
-				{ label: '0 critical', icon: 'circle-large-outline' },
-				{ label: '0 high', icon: 'circle-large-outline' },
-				{ label: '0 medium', icon: 'circle-large-outline' },
-			],
-		},
-	]);
-
-	const agentTree = new GlassboxTreeProvider([
-		{
-			label: 'Agent Queue',
-			description: 'idle',
-			icon: 'robot',
-			children: [
-				{ label: 'No active tasks', icon: 'circle-large-outline' },
-				{ label: 'Dispatch a task to get started', description: 'Cmd+Shift+P → Dispatch', icon: 'play' },
-			],
-		},
-	]);
-
 	context.subscriptions.push(
 		vscode.window.registerTreeDataProvider('glassbox.specExplorer', specTree),
-		vscode.window.registerTreeDataProvider('glassbox.securitySummary', securityTree),
-		vscode.window.registerTreeDataProvider('glassbox.agentTasks', agentTree),
 	);
 
-	// --- Panel Webview Views ---
+	// --- Webview Views (controllers handle message wiring) ---
 
 	context.subscriptions.push(
 		vscode.window.registerWebviewViewProvider(
 			'glassbox.securityDashboard',
-			createWebviewProvider(getSecurityDashboardWebviewHtml),
-		),
-		vscode.window.registerWebviewViewProvider(
-			'glassbox.transparencyPanel',
-			createWebviewProvider(getTransparencyPanelWebviewHtml),
-		),
-		vscode.window.registerWebviewViewProvider(
-			'glassbox.systemMap',
-			createWebviewProvider(getSystemMapWebviewHtml),
+			wrapController(securityController),
 		),
 		vscode.window.registerWebviewViewProvider(
 			'glassbox.reviewDesk',
-			createWebviewProvider(getReviewDeskWebviewHtml),
+			wrapController(systemMapController),
 		),
 		vscode.window.registerWebviewViewProvider(
-			'glassbox.agentQueue',
-			createWebviewProvider(getAgentQueueWebviewHtml),
+			'glassbox.agentConsole',
+			wrapController(transparencyController),
 		),
 	);
 
@@ -180,10 +279,10 @@ export function activate(context: vscode.ExtensionContext): void {
 			vscode.commands.executeCommand('glassbox.reviewDesk.focus');
 		}),
 		vscode.commands.registerCommand('glassbox.showSystemMap', () => {
-			vscode.commands.executeCommand('glassbox.systemMap.focus');
+			vscode.commands.executeCommand('glassbox.reviewDesk.focus');
 		}),
 		vscode.commands.registerCommand('glassbox.showTransparencyPanel', () => {
-			vscode.commands.executeCommand('glassbox.transparencyPanel.focus');
+			vscode.commands.executeCommand('glassbox.agentConsole.focus');
 		}),
 	);
 
@@ -196,10 +295,20 @@ export function activate(context: vscode.ExtensionContext): void {
 	statusItem.show();
 	context.subscriptions.push(statusItem);
 
-	// --- Set default layout: show Glassbox sidebar, move panel right ---
+	// --- Set default layout: show Glassbox sidebar + console, chat in editor ---
 
-	vscode.commands.executeCommand('workbench.action.movePanelToSidePanel');
+	// The Glassbox Console is registered in the secondary sidebar (auxiliary bar)
+	// via package.json viewsContainers.secondarySidebar, so it shows there directly
+	// without bringing along the default bottom panel tabs.
+	vscode.commands.executeCommand('workbench.action.closePanel');
+	vscode.commands.executeCommand('glassbox-panel.focus');
 	vscode.commands.executeCommand('glassbox-sidebar.focus');
+
+	// Open chat in the editor area so it's the default center view
+	setTimeout(async () => {
+		await vscode.commands.executeCommand('workbench.action.chat.open');
+		await vscode.commands.executeCommand('workbench.action.chat.openInEditor');
+	}, 1000);
 
 	console.log('Glassbox IDE extension activated');
 }

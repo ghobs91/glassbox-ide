@@ -256,6 +256,22 @@ export function getSystemMapWebviewHtml(nonce: string): string {
     .legend-swatch {
       width: 14px; height: 3px; border-radius: 1px;
     }
+    /* Legend swatch colors — avoids inline style CSP violations */
+    .ls-import { background: #569cd6; }
+    .ls-call { background: #4ec9b0; }
+    .ls-dataflow { background: #dcdcaa; }
+    .ls-trust { background: #c586c0; }
+    /* Initially-hidden elements */
+    #graph-container { display: none; }
+    .section-title-mt { margin-top: 12px; }
+    /* Legend swatch colors — avoids inline style CSP violations */
+    .ls-import { background: #569cd6; }
+    .ls-call { background: #4ec9b0; }
+    .ls-dataflow { background: #dcdcaa; }
+    .ls-trust { background: #c586c0; }
+    /* Initially-hidden elements */
+    #graph-container { display: none; }
+    .section-title-mt { margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -303,11 +319,11 @@ export function getSystemMapWebviewHtml(nonce: string): string {
           <div>No system map derived yet.</div>
           <button id="btn-derive-empty">Derive System Map</button>
         </div>
-        <div id="graph-container" style="display:none">
+        <div id="graph-container">
           <svg id="edge-layer"></svg>
         </div>
       </div>
-
+ section-title-mt
       <div id="detail-panel">
         <h2 id="detail-title">—</h2>
         <div class="detail-row"><span class="detail-label">Kind</span><span class="detail-value" id="detail-kind">—</span></div>
@@ -315,21 +331,21 @@ export function getSystemMapWebviewHtml(nonce: string): string {
         <div class="detail-row"><span class="detail-label">File</span><span class="detail-value" id="detail-file">—</span></div>
         <div class="detail-row"><span class="detail-label">Connections</span><span class="detail-value" id="detail-connections">0</span></div>
 
-        <p class="section-title" style="margin-top:12px">Connected Nodes</p>
+        <p class="section-title section-title-mt">Connected Nodes</p>
         <ul class="connection-list" id="detail-connections-list"></ul>
 
-        <div class="detail-actions">
-          <button id="btn-show-impact" class="secondary">Show Impact</button>
-          <button id="btn-open-file" class="secondary">Open File</button>
-        </div>
+        <div class="detail-actions"> ls-import"></span> Import</span>
+      <span class="legend-item"><span class="legend-swatch ls-call"></span> Call</span>
+      <span class="legend-item"><span class="legend-swatch ls-dataflow"></span> Data Flow</span>
+      <span class="legend-item"><span class="legend-swatch ls-trust
       </div>
     </div>
 
     <div id="legend">
-      <span class="legend-item"><span class="legend-swatch" style="background:#569cd6"></span> Import</span>
-      <span class="legend-item"><span class="legend-swatch" style="background:#4ec9b0"></span> Call</span>
-      <span class="legend-item"><span class="legend-swatch" style="background:#dcdcaa"></span> Data Flow</span>
-      <span class="legend-item"><span class="legend-swatch" style="background:#c586c0"></span> Trust Boundary</span>
+      <span class="legend-item"><span class="legend-swatch ls-import"></span> Import</span>
+      <span class="legend-item"><span class="legend-swatch ls-call"></span> Call</span>
+      <span class="legend-item"><span class="legend-swatch ls-dataflow"></span> Data Flow</span>
+      <span class="legend-item"><span class="legend-swatch ls-trust"></span> Trust Boundary</span>
     </div>
   </div>
 

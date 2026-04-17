@@ -66,6 +66,7 @@ export const unicodeFilter = Object.freeze<string[]>([
 
 	// extensions/copilot has its own code style
 	'!extensions/copilot/**',
+	'!extensions/glassbox/**',
 
 	'!src/vs/base/browser/dompurify/**',
 	'!src/vs/workbench/services/keybinding/browser/keyboardLayouts/**',
@@ -132,6 +133,7 @@ export const indentationFilter = Object.freeze<string[]>([
 
 	// extensions/copilot has its own code style
 	'!extensions/copilot/**',
+	'!extensions/glassbox/**',
 
 	// except specific file types
 	'!src/vs/*/**/*.d.ts',
@@ -207,6 +209,7 @@ export const copyrightFilter = Object.freeze<string[]>([
 
 	// extensions/copilot has its own code style
 	'!extensions/copilot/**',
+	'!extensions/glassbox/**',
 ]);
 
 export const tsFormattingFilter = Object.freeze<string[]>([
@@ -229,6 +232,7 @@ export const tsFormattingFilter = Object.freeze<string[]>([
 
 	// extensions/copilot has its own code style
 	'!extensions/copilot/**',
+	'!extensions/glassbox/**',
 ]);
 
 export const eslintFilter = Object.freeze<string[]>([
